@@ -10,9 +10,9 @@
 
 | 文件 | 作用 |
 | --- | --- |
-| `templates/01-封面.html` | 封面模板 |
-| `templates/02-内容页.html` | 内容页模板 |
-| `templates/03-结尾页.html` | 结尾页模板 |
+| `templates/01-cover.html` | 封面模板 |
+| `templates/02-content.html` | 内容页模板 |
+| `templates/03-ending.html` | 结尾页模板 |
 | `render.sh` | 一键渲染：把 html 变成 1080×1440 的 PNG |
 | `new_note.sh` | 新建一篇笔记目录（复制三套模板） |
 | `examples/` | 成品示例图 |
@@ -112,4 +112,4 @@ A：脚本会依次尝试 Chrome、Chromium、Edge 的常见安装路径，以�
 A：改 `<style>` 里的三个颜色：背景 `#f6f1e7`（浅）／`#1f3b34`（深），强调色 `#b8914a`。
 
 **Q：能加更多页吗？**
-A：复制 `02-内容页.html`，改名为 `04-内容页.html` 之类，渲染脚本会自动处理所有 html。
+A：复制 `02-content.html`，改名为 `04-content.html` 之类，渲染脚本会自动处理所有 html。
