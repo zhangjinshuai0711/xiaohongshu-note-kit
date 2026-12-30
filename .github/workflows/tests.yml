@@ -1,0 +1,34 @@
+name: Render tests
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Run offline integration tests
+        working-directory: tests
+        shell: bash
+        run: |
+          # Each case has its own temporary directory and Chrome profile.
+          python3 - <<'PYTHON' > "$RUNNER_TEMP/test-ids"
+          import unittest
+
+          def list_cases(suite):
+              for case in suite:
+                  if isinstance(case, unittest.TestSuite):
+                      list_cases(case)
+                  else:
+                      print(case.id())
+
+          list_cases(unittest.defaultTestLoader.discover("."))
+          PYTHON
+          test -s "$RUNNER_TEMP/test-ids"
+          xargs -P 3 -n 1 python3 -m unittest -v --durations 0 < "$RUNNER_TEMP/test-ids"
