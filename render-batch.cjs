@@ -8,6 +8,7 @@ const { pathToFileURL } = require('node:url');
 
 const [chrome, ...pages] = process.argv.slice(2);
 const width = 1080, height = 1440;
+const killGraceMs = 3000;
 
 // Only one request can be in flight. The virtual time event can precede its reply.
 function connect(child) {
@@ -134,11 +135,18 @@ async function main() {
       signalGroup('SIGTERM');
       throw new Error('渲染失败：' + current + '，' + error.message);
     } finally {
-      const timer = setTimeout(() => signalGroup('SIGKILL'), 3000);
+      const timer = setTimeout(() => signalGroup('SIGKILL'), killGraceMs);
       try {
         status = await exited;
         // Helpers can close their pipes before their final profile writes.
-        for (let i = 0; signalGroup(0); i++) {
+        for (let i = 0; ; i++) {
+          try {
+            if (!signalGroup(0)) break;
+          } catch (error) {
+            // macOS can report EPERM briefly while the group is exiting.
+            // Keep waiting within the same deadline, never assume it is gone.
+            if (error.code !== 'EPERM' || i === 200) throw error;
+          }
           if (i === 200) throw new Error('Chrome 子进程未退出');
           await delay(20);
         }

@@ -83,22 +83,25 @@ class RenderTest(unittest.TestCase):
         for p, data in zip(expected, images):
             self.assertEqual(struct.unpack(">II", data[16:24]), (1080, 1440))
             p.unlink()
-        # Simulate a Node executable that does not meet the version requirement.
+        # Use the real single-page route for the cover, then compare the
+        # other three pages via the fallback for an unsupported Node version.
+        cover = self.root / "单页 #50%?"
+        cover.mkdir()
+        (self.pages / "01-cover.html").rename(cover / "01-cover.html")
+        self.command[-1] = cover.name
+        self.assertEqual(self.render().stdout.splitlines(),
+                         [f"已生成 {cover.name}/01-cover.png", "完成，共 1 张。"])
+        self.assertEqual((cover / "01-cover.png").read_bytes(), images[0])
+        self.check_cleanup(2)
+
+        self.command[-1] = self.pages.name
         (self.root / "node").write_text("#!/bin/bash\nexit 1\n")
         (self.root / "node").chmod(0o700)
         self.options["env"]["PATH"] = str(self.root) + ":" + self.options["env"]["PATH"]
-        self.assertEqual(self.render().stdout, first.stdout)
-        self.assertEqual(images, [p.read_bytes() for p in expected])
+        self.assertEqual(self.render().stdout.splitlines(),
+                         first.stdout.splitlines()[1:-1] + ["完成，共 3 张。"])
+        self.assertEqual(images[1:], [p.read_bytes() for p in expected[1:]])
         self.check_cleanup(5)
-
-    def test_real_single_page(self):
-        self.chrome()
-        for name in ("02-content.html", "03-ending.html"):
-            (self.pages / name).unlink()
-        self.assertIn("完成，共 1 张。", self.render().stdout)
-        data = (self.pages / "01-cover.png").read_bytes()
-        self.assertEqual(struct.unpack(">II", data[16:24]), (1080, 1440))
-        self.check_cleanup(1)
 
     def test_missing_input_keeps_old_image(self):
         self.chrome()
@@ -163,6 +166,12 @@ wait""")
         self.interrupt(2)
 
     def test_interrupt_stuck_browser(self):
+        # Shorten only this fixture's grace period. The real process must
+        # still ignore SIGTERM and be killed by the renderer's SIGKILL.
+        batch = self.root / "render-batch.cjs"
+        script = batch.read_text()
+        self.assertIn("const killGraceMs = 3000;", script)
+        batch.write_text(script.replace("const killGraceMs = 3000;", "const killGraceMs = 100;"))
         self.launcher_script("""trap '' TERM
 touch "$TMPDIR/ready"
 exec sleep 60""")
